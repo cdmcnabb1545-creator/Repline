@@ -5,7 +5,7 @@ Shared notes for every agent working here. Read this first, and update it in the
 ## Now
 
 - Newest code: branch `codex/preserve-damaged-logs` based on `claude/overnight-polish` (#3). `main` holds only a README until the owner approves a merge.
-- Open draft PRs, stacked, none merged: #1 iPhone app → `main`; #2 Apple Watch and Apple Health → #1; #3 fixes and the rename → #2.
+- Open draft PRs, stacked, none merged: #1 iPhone app → `main`; #2 Apple Watch and Apple Health → #1; #3 fixes and the rename → #2. #4 protects damaged files and targets #3.
 - The app is called Repline. Folders, targets, the scheme and the bundle ID still say LiftLog on purpose.
 - Codex's sixth review of #3, at `b79d57d`, found no major issues.
 - Never run on a real iPhone or Watch. Live heart rate, the Health permission sheet, the phone and Watch link, and opening after a restart while locked are untested.
@@ -27,11 +27,13 @@ Backlog, only when the owner asks: food log.
 Changes made while Claude was away. Add: branch or PR, last commit, what changed, what you could not check. Claude removes a line once it is reviewed.
 
 - `codex/preserve-damaged-logs` (tip above `bbe3700`): block saves when a damaged file cannot be moved aside. Tests cover both files and retry. Swift and Xcode unavailable locally, see PR checks.
+- `codex/agent-handoff` (above #4 at `bb0fd24`): check the shared reading order and review queue. Documentation only. Device checks remain pending.
 
 ## Log
 
 Newest first. One line for each change: date (UTC), agent, branch or PR, what and why, checks run.
 
+- 2026-12-29, Codex, `codex/agent-handoff`: aligned both instruction files to keep review moving during usage limits. Checked the PR stack and handoff structure.
 - 2026-12-29, Codex, `codex/preserve-damaged-logs`: prevent overwriting a damaged original after a failed move. Added failure and retry tests. `git diff --check` passed, Swift and iPhone checks delegated to CI.
 - 2026-12-29, Claude, #3: added this file and the rules for working in turns. Notes only.
 - 2026-12-29, Claude, #3 `4d690c8`: renamed the app from Lift Log to Repline. 71 core tests pass; the Xcode build was still running when this was written.

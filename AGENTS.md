@@ -19,7 +19,9 @@ New files in `LiftLog/`, `LiftLogWatch/`, `Shared/` and `LiftLogWidgets/` join t
 
 ## Working in turns
 
-Claude and Codex both work here, and either may be away. The next agent must be able to carry on from the repository alone.
+Read `STATUS.md` first. Check the last agent's diff and test results against the current branch before building on that work. After every change, add a dated Log entry in the same commit with who changed what, why, and the branch or PR.
+
+Codex leads while Claude is unavailable. Push checked work to a branch or PR when safe, add it to **Waiting for Claude's review** with any unchecked items, and continue independent work. Claude reviews oldest first and records the outcome before clearing each entry. Keep secrets, account numbers and personal details out of notes. Merges, deployments, live data changes and visibility changes require explicit owner approval.
 
 - Read `STATUS.md` first, then check it against `git log` and the open pull requests. If they disagree, trust git and correct the file.
 - Add a line to its log with every change, in the same commit.
