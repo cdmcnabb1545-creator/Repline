@@ -24,7 +24,16 @@ public final class FileStore: @unchecked Sendable {
     /// True when iOS would not hand over a saved file, such as before the first unlock after a restart.
     /// Nothing is written while it is true, so the real log cannot be replaced by an empty one.
     public private(set) var isLocked = false
-    public static let lockedMessage = "Your saved log can't be opened right now. Nothing has been changed. Close Repline and open it again."
+    public static let lockedMessage = "Your saved log can't be opened right now. Saving is paused. Close Repline and open it again."
+    // Foreground and Watch retries must still report files moved on an earlier locked load.
+    private var kept: [String] = []
+    public var loadProblem: String? {
+        let lock = isLocked ? Self.lockedMessage : nil
+        guard !kept.isEmpty else { return lock }
+        let notice = "Repline set aside unreadable workout data.\n" + kept.joined(separator: "\n")
+        return [lock, notice].compactMap { $0 }.joined(separator: "\n\n")
+    }
+
     /// Replaced in tests to act out a full disk.
     var writeFile: @Sendable (Data, URL) throws -> Void = { try $0.write(to: $1, options: .atomic) }
     var moveAside: @Sendable (URL, URL) throws -> Void = { try FileManager.default.moveItem(at: $0, to: $1) }
@@ -49,15 +58,17 @@ public final class FileStore: @unchecked Sendable {
         var out = Loaded()
         let data = contents(of: dataURL), open = contents(of: activeURL)
         isLocked = data.locked || open.locked
-        guard !isLocked else { out.problem = Self.lockedMessage; return out }
+        guard !isLocked else { return Loaded(problem: loadProblem) }
         do {
-            if let saved: AppData = try decode(data.saved, from: dataURL, problem: &out.problem) { out.data = saved }
-            out.active = try decode(open.saved, from: activeURL, problem: &out.problem)
+            if let saved: AppData = try decode(data.saved, from: dataURL) { out.data = saved }
+            out.active = try decode(open.saved, from: activeURL)
         } catch {
             // A damaged original is still in the way. Even import recovery could overwrite it.
             isLocked = true
-            return Loaded(problem: Self.lockedMessage)
+            return Loaded(problem: loadProblem)
         }
+        out.problem = loadProblem
+        kept.removeAll()
         if out.data.workouts.contains(where: { $0.finishedAt == nil }) {
             // An import was cut short. See `replace`.
             var all = out.data
@@ -83,14 +94,14 @@ public final class FileStore: @unchecked Sendable {
     }
 
     /// A damaged file is moved aside, never overwritten.
-    private func decode<T: Decodable>(_ saved: Data?, from url: URL, problem: inout String?) throws -> T? {
+    private func decode<T: Decodable>(_ saved: Data?, from url: URL) throws -> T? {
         guard let saved else { return nil }
         do {
             return try Backup.decoder().decode(T.self, from: saved)
         } catch {
             let aside = folder.appendingPathComponent("unreadable-\(UUID().uuidString)-\(url.lastPathComponent)")
             try moveAside(url, aside)
-            problem = "Your saved log could not be opened, so Repline started fresh. The old file was kept as \(aside.lastPathComponent)."
+            kept.append(aside.lastPathComponent)
             return nil
         }
     }
