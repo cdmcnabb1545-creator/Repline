@@ -209,6 +209,31 @@ struct FileStoreTests {
         #expect(store.load().problem?.contains("unreadable-") == true && !store.isLocked)
     }
 
+    @Test(arguments: ["liftlog.json", "active-workout.json"])
+    func aFailedMoveProtectsBothFilesUntilRetry(name: String) throws {
+        let store = filled(), damaged = folder.appendingPathComponent(name)
+        let active = folder.appendingPathComponent("active-workout.json")
+        try Data("{broken".utf8).write(to: damaged)
+        let historyBefore = try Data(contentsOf: log), activeBefore = try Data(contentsOf: active)
+        let move = store.moveAside
+        store.moveAside = { _, _ in throw CocoaError(.fileWriteNoPermission) }
+        let loaded = store.load()
+        #expect(store.isLocked && loaded.problem == FileStore.lockedMessage)
+        #expect(loaded.active == nil && loaded.data.workouts.isEmpty)
+        #expect(!store.saveNow(AppData()))
+        store.save(AppData())
+        store.save(active: nil)
+        store.waitUntilSaved()
+        #expect(try Data(contentsOf: log) == historyBefore)
+        #expect(try Data(contentsOf: active) == activeBefore)
+
+        store.moveAside = move
+        let recovered = store.load()
+        #expect(!store.isLocked && recovered.problem?.contains("unreadable-") == true)
+        if damaged == log { #expect(recovered.active?.id == "open") }
+        else { #expect(!recovered.data.workouts.isEmpty) }
+    }
+
     @Test func aDamagedFileIsKeptAside() throws {
         let store = filled()
         try Data("{broken".utf8).write(to: log)
