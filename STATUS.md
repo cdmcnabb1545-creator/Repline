@@ -4,8 +4,8 @@ Shared notes for every agent working here. Read this first, and update it in the
 
 ## Now
 
-- Newest code: branch `codex/report-recovered-files` based on `codex/preserve-damaged-logs` (#4). `main` holds only a README until the owner approves a merge.
-- Open draft PRs, stacked, none merged: #1 iPhone app → `main`; #2 Apple Watch and Apple Health → #1; #3 fixes and the rename → #2; #4 damaged log protection → #3.
+- Newest code: branch `claude/quiet-retry-warning` (#6). `main` holds only a README until the owner approves a merge.
+- Open draft PRs, stacked, none merged: #1 iPhone app → `main`; #2 Apple Watch and Apple Health → #1; #3 fixes and the rename → #2; #4 damaged log protection → #3; #5 names every recovered file → #4; #6 review of both → #5.
 - The app is called Repline. Folders, targets, the scheme and the bundle ID still say LiftLog on purpose.
 - Codex's sixth review of #3, at `b79d57d`, found no major issues.
 - Never run on a real iPhone or Watch. Live heart rate, the Health permission sheet, the phone and Watch link, and opening after a restart while locked are untested.
@@ -26,13 +26,13 @@ Backlog, only when the owner asks: food log.
 
 Changes made while Claude was away. Add: branch or PR, last commit, what changed, what you could not check. Claude removes a line once it is reviewed.
 
-- `codex/report-recovered-files` (tip above `bb0fd24`): show every file moved aside, including on a failed move and subsequent retry. No hardware checks.
-- `codex/preserve-damaged-logs` (#4, `bb0fd24`): block saves when a damaged file cannot be moved aside. Tests cover both files and retry. Verified locally with Xcode 27.3 and 72 passing tests.
+- None.
 
 ## Log
 
 Newest first. One line for each change: date (UTC), agent, branch or PR, what and why, checks run.
 
+- 2026-12-29, Claude, #6: reviewed #4 and #5. Both are correct. One fix: while saving is paused, a Watch message no longer brings a dismissed warning back. 73 core tests pass; the app change needs the Xcode build in CI.
 - 2026-12-29, Codex, `codex/report-recovered-files`: preserve both recovery filenames through failed moves and automatic retries. Reproduced both failures before fixing. All 73 tests, Xcode 27.3 iOS Simulator build and `git diff --check` passed. No watchOS runtime installed.
 - 2026-12-29, Codex, `codex/preserve-damaged-logs`: prevent overwriting a damaged original after a failed move. Added failure and retry tests. `git diff --check` passed, Swift and iPhone checks delegated to CI.
 - 2026-12-29, Claude, #3: added this file and the rules for working in turns. Notes only.
