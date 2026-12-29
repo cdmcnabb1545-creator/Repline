@@ -27,6 +27,7 @@ public final class FileStore: @unchecked Sendable {
     public static let lockedMessage = "Your saved log can't be opened right now. Nothing has been changed. Close Repline and open it again."
     /// Replaced in tests to act out a full disk.
     var writeFile: @Sendable (Data, URL) throws -> Void = { try $0.write(to: $1, options: .atomic) }
+    var moveAside: @Sendable (URL, URL) throws -> Void = { try FileManager.default.moveItem(at: $0, to: $1) }
     public var onError: (@Sendable (String) -> Void)?
 
     public init(folder: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]) {
@@ -49,8 +50,14 @@ public final class FileStore: @unchecked Sendable {
         let data = contents(of: dataURL), open = contents(of: activeURL)
         isLocked = data.locked || open.locked
         guard !isLocked else { out.problem = Self.lockedMessage; return out }
-        if let saved: AppData = decode(data.saved, from: dataURL, problem: &out.problem) { out.data = saved }
-        out.active = decode(open.saved, from: activeURL, problem: &out.problem)
+        do {
+            if let saved: AppData = try decode(data.saved, from: dataURL, problem: &out.problem) { out.data = saved }
+            out.active = try decode(open.saved, from: activeURL, problem: &out.problem)
+        } catch {
+            // A damaged original is still in the way. Even import recovery could overwrite it.
+            isLocked = true
+            return Loaded(problem: Self.lockedMessage)
+        }
         if out.data.workouts.contains(where: { $0.finishedAt == nil }) {
             // An import was cut short. See `replace`.
             var all = out.data
@@ -76,13 +83,13 @@ public final class FileStore: @unchecked Sendable {
     }
 
     /// A damaged file is moved aside, never overwritten.
-    private func decode<T: Decodable>(_ saved: Data?, from url: URL, problem: inout String?) -> T? {
+    private func decode<T: Decodable>(_ saved: Data?, from url: URL, problem: inout String?) throws -> T? {
         guard let saved else { return nil }
         do {
             return try Backup.decoder().decode(T.self, from: saved)
         } catch {
-            let aside = folder.appendingPathComponent("unreadable-\(Int(Date().timeIntervalSince1970))-\(url.lastPathComponent)")
-            try? FileManager.default.moveItem(at: url, to: aside)
+            let aside = folder.appendingPathComponent("unreadable-\(UUID().uuidString)-\(url.lastPathComponent)")
+            try moveAside(url, aside)
             problem = "Your saved log could not be opened, so Repline started fresh. The old file was kept as \(aside.lastPathComponent)."
             return nil
         }
