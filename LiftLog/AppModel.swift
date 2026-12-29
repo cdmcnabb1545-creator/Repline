@@ -87,7 +87,7 @@ final class AppModel {
     // MARK: Lifecycle
 
     func becameActive() {
-        if !unlock() { problem = FileStore.lockedMessage }
+        _ = unlock()
         // Rest, recovery and suggestions depend on today's date.
         if indexedDay != Calendar.current.startOfDay(for: Date()) { rebuild() }
         if let rest, rest.end <= Date() { stopRest() }
@@ -102,8 +102,8 @@ final class AppModel {
     private func unlock() -> Bool {
         guard let store, store.isLocked else { return true }
         let loaded = store.load()
-        guard !store.isLocked else { return false }
         problem = loaded.problem
+        guard !store.isLocked else { return false }
         data = loaded.data
         active = loaded.active
         watch.restore(loaded.heart, finished: loaded.lateHeart)
@@ -133,7 +133,7 @@ final class AppModel {
     /// False, with a message, while the saved files cannot be read. A change made then would be lost.
     private func canSave() -> Bool {
         guard store?.isLocked == true else { return true }
-        problem = FileStore.lockedMessage
+        problem = store?.loadProblem
         return false
     }
 

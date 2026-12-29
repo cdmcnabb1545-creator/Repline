@@ -234,6 +234,40 @@ struct FileStoreTests {
         else { #expect(!recovered.data.workouts.isEmpty) }
     }
 
+    @Test(arguments: [false, true])
+    func reportsEveryDamagedFileMovedAside(blockSecond: Bool) throws {
+        let store = filled()
+        let active = folder.appendingPathComponent("active-workout.json")
+        let broken = Data("{broken".utf8)
+        try broken.write(to: log)
+        try broken.write(to: active)
+        let move = store.moveAside
+        if blockSecond {
+            store.moveAside = { source, destination in
+                if source == active { throw CocoaError(.fileWriteNoPermission) }
+                try move(source, destination)
+            }
+        }
+        let loaded = store.load()
+        let message = try #require(loaded.problem)
+        let kept = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+            .filter { $0.hasPrefix("unreadable-") }
+        #expect(kept.count == (blockSecond ? 1 : 2))
+        for name in kept { #expect(message.contains(name)) }
+        #expect(store.isLocked == blockSecond)
+        if blockSecond {
+            #expect(message.contains(FileStore.lockedMessage))
+            #expect(!store.saveNow(AppData()))
+            #expect(try Data(contentsOf: active) == broken)
+            #expect(store.load().problem == message)
+            store.moveAside = move
+            let retry = try #require(store.load().problem)
+            for name in kept { #expect(retry.contains(name)) }
+            #expect(retry.contains("active-workout.json") && !store.isLocked)
+            #expect(store.load().problem == nil)
+        }
+    }
+
     @Test func aDamagedFileIsKeptAside() throws {
         let store = filled()
         try Data("{broken".utf8).write(to: log)
