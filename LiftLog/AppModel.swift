@@ -87,7 +87,7 @@ final class AppModel {
     // MARK: Lifecycle
 
     func becameActive() {
-        _ = unlock()
+        if !unlock() { problem = store?.loadProblem }
         // Rest, recovery and suggestions depend on today's date.
         if indexedDay != Calendar.current.startOfDay(for: Date()) { rebuild() }
         if let rest, rest.end <= Date() { stopRest() }
@@ -102,8 +102,9 @@ final class AppModel {
     private func unlock() -> Bool {
         guard let store, store.isLocked else { return true }
         let loaded = store.load()
-        problem = loaded.problem
+        // Watch messages come through here every few seconds, so a warning set now would return as soon as it is dismissed.
         guard !store.isLocked else { return false }
+        problem = loaded.problem
         data = loaded.data
         active = loaded.active
         watch.restore(loaded.heart, finished: loaded.lateHeart)
